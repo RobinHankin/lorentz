@@ -204,3 +204,34 @@ test_that("Test suite aad.R",{
     
 
 })
+
+test_that("Vignette photon gas example uses transform_dd() consistently", {
+  sol(1)
+  B <- boost(as.3vel(c(0.0, 0.8, 0.0)))
+  pg <- photongas(3)
+
+  expect_equal(transform_dd(lower(pg), lower(B)), lower(transform_uu(pg, B)))
+  expect_equal(raise(transform_dd(lower(pg), lower(B))), transform_uu(pg, B))
+
+  rnw_candidates <- c(
+    file.path("..", "..", "vignettes", "lorentz.Rnw"),
+    system.file("doc", "lorentz.Rnw", package = "lorentz")
+  )
+  rnw_path <- rnw_candidates[nzchar(rnw_candidates) & file.exists(rnw_candidates)][1]
+  if (!is.na(rnw_path)) {
+    lines <- readLines(rnw_path)
+    idx <- grep("\\\\code\\{transform_dd\\(\\)\\}:", lines)
+    expect_length(idx, 1L)
+    start <- idx + which(lines[(idx + 1):length(lines)] == "<<>>=")[1]
+    end <- start + which(lines[(start + 1):length(lines)] == "@")[1]
+    chunk <- lines[(start + 1):(end - 1)]
+
+    expect_true(any(grepl("transform_dd\\(", chunk)))
+    expect_false(any(grepl("transform_uu\\(", chunk)))
+
+    env <- new.env(parent = asNamespace("lorentz"))
+    env$B <- B
+    res <- eval(parse(text = chunk), envir = env)
+    expect_equal(res, lower(transform_uu(pg, B)))
+  }
+})
