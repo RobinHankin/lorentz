@@ -714,7 +714,7 @@ indices (here we will use a photon gas), we need to use
 <<>>=
 pg <- photongas(3)
 pg
-transform_uu(pg,B)
+transform_dd(lower(pg),lower(B))
 @
 
 again we see that the $[0,0]$ component is larger than its rest value,
